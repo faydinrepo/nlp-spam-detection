@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Veri setleri ve egitilmis modeller (ilk notebook otomatik indirir)
+data/raw/
+data/processed/
+models/
+*.zip
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Ortam degiskenleri ve IDE / OS
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
