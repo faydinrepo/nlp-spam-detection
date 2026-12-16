@@ -2,7 +2,7 @@
 
 **Ders:** BIL 4129 – Doğal Dil İşlemeye Giriş  
 **Proje Ekibi:** Burak YILMAZ, Caner MUTLU, Faruk DEMIR, Furkan AYDIN, Mustafa ÖZMEN  
-**Canlı Demo:** [Streamlit Demo Uygulaması](app.py) (`streamlit run app.py` – GitHub deposunun üst bölümünde canlı bağlantı alanı ayrılmıştır)
+**Canlı Demo:** [https://nlp-spam-detection-dogaldilisleme.streamlit.app](https://nlp-spam-detection-dogaldilisleme.streamlit.app) ([app.py](app.py) — yerelde `streamlit run app.py`)
 
 ---
 

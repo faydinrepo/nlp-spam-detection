@@ -1,6 +1,6 @@
 # Spam Detection – İstenmeyen Mesaj Tespiti
 
-> **Canlı Demo (Streamlit):** 🔗 [Canlı Demo Bağlantısı — GitHub Push Sonrası Buraya Streamlit URL Eklenecek](https://share.streamlit.io/)  
+> **Canlı Demo (Streamlit):** [https://nlp-spam-detection-dogaldilisleme.streamlit.app](https://nlp-spam-detection-dogaldilisleme.streamlit.app)  
 > Yerelde çalıştırmak için: `streamlit run app.py`
 
 **BIL 4129 – Doğal Dil İşlemeye Giriş** dönem projesi.
