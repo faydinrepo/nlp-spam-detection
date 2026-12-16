@@ -9,6 +9,7 @@ from pathlib import Path
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
+import altair as alt
 import joblib
 import numpy as np
 import pandas as pd
@@ -78,6 +79,14 @@ KLASIK_TANIMLAR = [
     ("TF-IDF kelime + Linear SVM", "tfidf_kelime_linear_svm.joblib"),
     ("TF-IDF kelime + Naive Bayes", "tfidf_kelime_naive_bayes.joblib"),
 ]
+
+TUR_ETIKETLERI = {
+    "odul_cekilis": "Ödül / Çekiliş",
+    "arkadaslik_sohbet": "Arkadaşlık / Sohbet",
+    "abonelik_icerik": "Abonelik / İçerik",
+    "kampanya_reklam": "Kampanya / Reklam",
+    "diger": "Diğer (Kural dışı)",
+}
 
 
 def _sigmoid(x: float) -> float:
@@ -242,6 +251,7 @@ def main():
 
     with sekme1:
         st.subheader("Örnek Mesajlar")
+        st.caption("Bir kategori butonuna tıklayarak örnek mesaj yükleyebilirsiniz (her tıklamada farklı örnek gelir).")
         kolonlar = st.columns(3)
         if "girdi_metin" not in st.session_state:
             st.session_state["girdi_metin"] = ORNEK_MESAJLAR["Ödül / Çekiliş (Spam)"][0]
@@ -260,7 +270,7 @@ def main():
         metin = st.text_area(
             "Analiz edilecek SMS veya e-posta metni:",
             key="girdi_metin",
-            height=130,
+            height=120,
         )
 
         if st.button("Analiz Et", type="primary"):
@@ -269,16 +279,64 @@ def main():
             else:
                 temiz = metin_temizle(metin)
                 kural_turu = spam_turu_bul(metin)
+                tur_ad = TUR_ETIKETLERI.get(kural_turu, kural_turu)
                 sonuc_df = tahmin_yap(metin, klasik_modeller, transformer_modeller, cihaz)
 
-                c1, c2 = st.columns([2, 1])
-                c1.info(f"**Ön işlenmiş metin (`metin_temizle`):** `{temiz}`")
-                c2.info(f"**Kural tabanlı tür eşleşmesi:** `{kural_turu}`")
+                spam_sayisi = int((sonuc_df["Tahmin"] == "SPAM").sum())
+                toplam_model = len(sonuc_df)
+                ort_olasilik = float(sonuc_df["Spam Olasılığı (%)"].mean())
 
-                st.dataframe(sonuc_df, use_container_width=True, hide_index=True)
+                if spam_sayisi == toplam_model:
+                    st.error(f"Ortak Karar: SPAM ({spam_sayisi}/{toplam_model} model) — Ortalama spam olasılığı %{ort_olasilik:.1f}")
+                elif spam_sayisi == 0:
+                    st.success(f"Ortak Karar: HAM / Güvenli ({toplam_model}/{toplam_model} model) — Ortalama spam olasılığı %{ort_olasilik:.1f}")
+                else:
+                    st.warning(f"Modeller Bölündü: {spam_sayisi}/{toplam_model} model SPAM dedi — Ortalama spam olasılığı %{ort_olasilik:.1f}")
 
-                grafik_df = sonuc_df.set_index("Model")[["Spam Olasılığı (%)"]]
-                st.bar_chart(grafik_df, height=280)
+                k1, k2, k3 = st.columns(3)
+                k1.metric("Spam Diyen Model", f"{spam_sayisi} / {toplam_model}")
+                k2.metric("Ortalama Spam Olasılığı", f"%{ort_olasilik:.1f}")
+                k3.metric("Kural Tabanlı Tür", tur_ad)
+
+                with st.expander("Modellerin gördüğü temizlenmiş metin (metin_temizle)", expanded=True):
+                    st.code(temiz, language=None)
+
+                st.dataframe(
+                    sonuc_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Spam Olasılığı (%)": st.column_config.ProgressColumn(
+                            "Spam Olasılığı (%)",
+                            format="%.1f%%",
+                            min_value=0.0,
+                            max_value=100.0,
+                        ),
+                        "Süre (ms)": st.column_config.NumberColumn("Süre (ms)", format="%.2f ms"),
+                    },
+                )
+
+                grafik_verisi = sonuc_df.copy()
+                grafik_verisi["Renk"] = grafik_verisi["Tahmin"]
+                bar = (
+                    alt.Chart(grafik_verisi)
+                    .mark_bar(cornerRadiusEnd=4, height=26)
+                    .encode(
+                        x=alt.X("Spam Olasılığı (%):Q", scale=alt.Scale(domain=[0, 100]), title="Spam Olasılığı (%)"),
+                        y=alt.Y("Model:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320)),
+                        color=alt.Color(
+                            "Renk:N",
+                            scale=alt.Scale(domain=["SPAM", "HAM"], range=["#D9534F", "#2E7D5B"]),
+                            legend=alt.Legend(title="Tahmin"),
+                        ),
+                        tooltip=["Model", "Yaklaşım", "Tahmin", "Spam Olasılığı (%)", "Süre (ms)"],
+                    )
+                )
+                etiketler = bar.mark_text(align="left", dx=5, fontSize=12).encode(
+                    text=alt.Text("Spam Olasılığı (%):Q", format=".1f"),
+                    color=alt.value("#1F2937"),
+                )
+                st.altair_chart((bar + etiketler).properties(height=max(200, 48 * toplam_model)), use_container_width=True)
 
                 if not transformer_modeller:
                     st.caption(
