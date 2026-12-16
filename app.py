@@ -199,11 +199,10 @@ def tahmin_yap(metin: str, klasik_modeller: dict, transformer_modeller: dict, ci
 def main():
     st.set_page_config(
         page_title="Spam Detection – Canlı Demo",
-        page_icon="🛡️",
         layout="wide",
     )
 
-    st.title("🛡️ İstenmeyen Mesaj Tespiti (Spam Detection)")
+    st.title("İstenmeyen Mesaj Tespiti (Spam Detection)")
     st.caption("BIL 4129 – Doğal Dil İşlemeye Giriş | Geleneksel ML (BoW/TF-IDF) vs. Transformer (DistilBERT, BERT)")
 
     klasik_modeller = klasik_modelleri_yukle()
