@@ -34,12 +34,42 @@ from yardimci import (
 MODELLER_DIZINI = ANA_DIZIN / "models"
 
 ORNEK_MESAJLAR = {
-    "Ham SMS (Günlük)": "Hey, are we still meeting at the library around 3 pm today? Let me know if you need the notes.",
-    "Ödül / Çekiliş (Spam)": "CONGRATULATIONS! You have been selected to win a £1000 cash prize! Claim NOW by calling 09061701461.",
-    "Arkadaşlık / Sohbet (Spam)": "Lonely tonight? Hot local singles are waiting to chat with you! Text DATE to 89070 now (150p/msg).",
-    "Abonelik / İçerik (Spam)": "Get the latest polyphonic ringtones and wallpapers delivered to your phone! Reply POLY to 82468. £3/wk.",
-    "Görülmeyen: Sahte Kargo / Phishing": "Your parcel delivery failed due to unpaid customs fee ($2.99). Verify your card immediately at https://track-parcel-confirm.biz",
-    "Enron E-posta (Spam)": "Subject: Cheap prescription meds online\nSave up to 80% on pharmacy orders today! Fast discreet shipping worldwide, no prescription needed.",
+    "Ham SMS (Günlük)": [
+        "Hey, are we still meeting at the library around 3 pm today? Let me know if you need the notes.",
+        "Just got home safely, thanks for dropping me off! Talk to you tomorrow morning.",
+        "Can you pick up some milk and bread on your way back from work?",
+        "Sorry I missed your call, I was in a lecture. Everything okay?",
+    ],
+    "Ödül / Çekiliş (Spam)": [
+        "CONGRATULATIONS! You have been selected to win a £1000 cash prize! Claim NOW by calling 09061701461.",
+        "URGENT! Your mobile number has won £2000 in our weekly draw! Text WIN to 80082 to claim your bonus.",
+        "You are our lucky winner of a brand new holiday voucher! Call 08712300220 before 8pm today.",
+        "2nd attempt to contact you! You have been awarded a £500 gift card. Claim at http://www.prize-claim-now.com",
+    ],
+    "Arkadaşlık / Sohbet (Spam)": [
+        "Lonely tonight? Hot local singles are waiting to chat with you! Text DATE to 89070 now (150p/msg).",
+        "Hi babe, u looked lonely earlier. Want to meet up for some fun? Reply CHAT to 88066!",
+        "Someone who knows u has a secret crush on u! Find out who they are, call 09066364589.",
+        "Meet naughty girls in your area tonight! Send FLIRT to 84484 to start chatting.",
+    ],
+    "Abonelik / İçerik (Spam)": [
+        "Get the latest polyphonic ringtones and wallpapers delivered to your phone! Reply POLY to 82468. £3/wk.",
+        "Welcome to MusicClub! Download 3 new MP3 tones every week for £1.50/msg. Text STOP to unsubscribe.",
+        "Free logo & ringtone pack waiting for your Nokia! Text TONE to 87066 now to activate your subscription.",
+        "Your mobile game club membership is ready! Unlimited downloads at £4.50/wk, reply PLAY to 85233.",
+    ],
+    "Görülmeyen: Sahte Kargo / Phishing": [
+        "Your parcel delivery failed due to unpaid customs fee ($2.99). Verify your card immediately at https://track-parcel-confirm.biz",
+        "FedEx Alert: Your package #FX9281 is held at the warehouse. Confirm your home address here: https://fedex-reschedule-info.com",
+        "Security Notice: Unusual sign-in detected on your bank account. Log in within 2 hours to avoid suspension: https://secure-auth-login.net",
+        "Tax Refund Notification: You are eligible for a $412.50 rebate. Submit your bank details at https://irs-refund-portal.org",
+    ],
+    "Enron E-posta (Spam)": [
+        "Subject: Cheap prescription meds online\nSave up to 80% on pharmacy orders today! Fast discreet shipping worldwide, no prescription needed.",
+        "Subject: Guaranteed business loan approval\nLow interest rates for all credit scores! Apply online in 2 minutes and receive up to $50,000 tomorrow.",
+        "Subject: Exclusive Rolex & Omega replicas\nLuxury watches starting at $99 with free express shipping. Limited stock available, order now!",
+        "Subject: Work from home and earn $3,500 weekly\nNo experience required. Start your own online business today and achieve financial freedom.",
+    ],
 }
 
 KLASIK_TANIMLAR = [
@@ -214,11 +244,18 @@ def main():
         st.subheader("Örnek Mesajlar")
         kolonlar = st.columns(3)
         if "girdi_metin" not in st.session_state:
-            st.session_state["girdi_metin"] = ORNEK_MESAJLAR["Ödül / Çekiliş (Spam)"]
+            st.session_state["girdi_metin"] = ORNEK_MESAJLAR["Ödül / Çekiliş (Spam)"][0]
 
-        for idx, (etiket, icerik) in enumerate(ORNEK_MESAJLAR.items()):
+        for idx, (etiket, icerikler) in enumerate(ORNEK_MESAJLAR.items()):
             if kolonlar[idx % 3].button(etiket, use_container_width=True):
-                st.session_state["girdi_metin"] = icerik
+                sayac_key = f"ornek_idx_{idx}"
+                mevcut = st.session_state.get(sayac_key, -1)
+                yeni_idx = (mevcut + 1) % len(icerikler)
+                # Ekrandaki mevcut metinle aynı denk gelirse bir sonrakine geç
+                if icerikler[yeni_idx] == st.session_state["girdi_metin"] and len(icerikler) > 1:
+                    yeni_idx = (yeni_idx + 1) % len(icerikler)
+                st.session_state[sayac_key] = yeni_idx
+                st.session_state["girdi_metin"] = icerikler[yeni_idx]
 
         metin = st.text_area(
             "Analiz edilecek SMS veya e-posta metni:",
