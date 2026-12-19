@@ -34,3 +34,9 @@ models/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Silinmek üzere ayrılmış eski dosyalar
+_silinecek/
+
+# Claude uygulamasinin otomatik kopyalari
+Claude outputs/

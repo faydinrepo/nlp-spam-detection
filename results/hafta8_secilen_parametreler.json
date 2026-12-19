@@ -1,0 +1,11 @@
+{
+  "BoW|Naive Bayes": 0.01,
+  "BoW|Logistic Regression": 100.0,
+  "BoW|Linear SVM": 1.0,
+  "TF-IDF kelime|Naive Bayes": 0.01,
+  "TF-IDF kelime|Logistic Regression": 100.0,
+  "TF-IDF kelime|Linear SVM": 1.0,
+  "TF-IDF karakter|Naive Bayes": 0.01,
+  "TF-IDF karakter|Logistic Regression": 100.0,
+  "TF-IDF karakter|Linear SVM": 0.1
+}

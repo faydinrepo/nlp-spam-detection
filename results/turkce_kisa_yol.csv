@@ -1,0 +1,6 @@
+model,recall_normal,recall_ipucusuz
+TF-IDF kelime + Naive Bayes,0.9973614775725593,0.9947229551451188
+TF-IDF kelime + Logistic Regression,0.9973614775725593,0.9472295514511874
+TF-IDF kelime + Linear SVM,0.9973614775725593,0.9551451187335093
+TF-IDF karakter + Logistic Regression,1.0,0.9023746701846965
+TF-IDF karakter + Linear SVM,1.0,0.9630606860158312

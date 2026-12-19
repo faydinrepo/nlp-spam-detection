@@ -1,0 +1,6 @@
+spam_turu,DistilBERT,BERT,mesaj_sayisi
+abonelik_icerik,0.9230769230769231,0.9230769230769231,13
+arkadaslik_sohbet,1.0,1.0,14
+diger,0.6111111111111112,0.7222222222222222,18
+kampanya_reklam,0.8823529411764706,0.9411764705882353,17
+odul_cekilis,1.0,1.0,36
