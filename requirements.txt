@@ -8,6 +8,7 @@ seaborn>=0.13
 joblib>=1.3
 streamlit>=1.50
 altair>=5.0
+Pillow>=10.0
 
 # Notebook çalıştırma
 jupyter>=1.0
