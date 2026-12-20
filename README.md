@@ -88,13 +88,13 @@ Demo, girilen metnin dilini algılar. İngilizce metinlerde SMS modellerini, Tü
 
 | Test | Sonuç |
 |---|---|
-| Standart SMS testi | Klasik (F1 0.936–0.942) ve Transformer (0.932–0.947) aynı; %95 güven aralıkları örtüşüyor |
+| Standart SMS testi | Klasik (F1 0.909–0.942; LR/SVM 0.936–0.942) ve Transformer (0.932–0.947) aynı; %95 güven aralıkları örtüşüyor |
 | Görülmeyen spam türü | Kayıp küçük: DistilBERT 0, BERT 1.2, klasik 2.5–5.0, Naive Bayes 7.5 puan recall |
 | Kısa yol analizi | Numara/para/link silinince recall 7–30 puan düşüyor (bütün modeller) |
 | SMS → Enron e-posta | Bütün modeller şans düzeyinde (ROC-AUC 0.45–0.58) |
 | Alan uyarlama | +200 e-posta: Enron F1 klasik 0.77–0.87, Transformer 0.90–0.92 |
 | Maliyet (CPU) | Transformer'lar 287–2.389 kat yavaş, 500–1.600 kat büyük |
-| Türkçe | İngilizce modeller ipuçları silinince Türkçe spam'in %0'ını yakalıyor; Türkçe eğitimle F1 ≈ 0.97–1.00 |
+| Türkçe | İngilizce modeller ipuçları silinince Türkçe spam'in %0'ını (NB %7.7) yakalıyor; Türkçe eğitimle F1 ≈ 0.97–1.00 |
 
 Ayrıntılar: [Proje_Raporu.docx](Proje_Raporu.docx)
 
