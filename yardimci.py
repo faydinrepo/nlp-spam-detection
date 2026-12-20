@@ -349,10 +349,10 @@ def dil_tahmin(metin):
 # Hafta 8'de doğrulama kümesinde seçilen parametreler (03 notebook'u bu dosyayı günceller)
 SECILEN_PARAM_DOSYASI = SONUCLAR / "hafta8_secilen_parametreler.json"
 VARSAYILAN_PARAMLAR = {
-    "TF-IDF kelime|Naive Bayes": 0.05,
-    "TF-IDF kelime|Logistic Regression": 10.0,
+    "TF-IDF kelime|Naive Bayes": 0.01,
+    "TF-IDF kelime|Logistic Regression": 100.0,
     "TF-IDF kelime|Linear SVM": 1.0,
-    "TF-IDF karakter|Logistic Regression": 10.0,
+    "TF-IDF karakter|Logistic Regression": 100.0,
 }
 # Hafta 10-11 ve demoda kullanılan 4 geleneksel model: (temsil, model, görünen ad, dosya)
 KLASIK_SECIM = [
