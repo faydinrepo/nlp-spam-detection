@@ -30,21 +30,16 @@ html, body, .stApp, .stMarkdown, p, label, li, h1, h2, h3, h4, h5, h6, button, i
 h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weight: 800 !important; }}
 .mono {{ font-family: 'JetBrains Mono', monospace !important; }}
 
-/* Başlık bandı */
-.hero {{ position: relative; overflow: hidden; border-radius: 24px; padding: 2.1rem 2.4rem 1.9rem 2.4rem; margin-bottom: 1.4rem;
-         background: radial-gradient(1200px 300px at 85% -20%, rgba(124,124,255,0.55), transparent 60%),
-                     linear-gradient(135deg, #141B34 0%, #1E2550 60%, #2B2F6B 100%); color: white; }}
-.hero::after {{ content: ""; position: absolute; inset: 0; opacity: 0.18; pointer-events: none;
-               background-image: linear-gradient(rgba(255,255,255,0.12) 1px, transparent 1px),
-                                 linear-gradient(90deg, rgba(255,255,255,0.12) 1px, transparent 1px);
-               background-size: 28px 28px; mask-image: linear-gradient(90deg, transparent, black 70%); }}
-.hero-ust {{ font-size: 0.78rem; letter-spacing: 0.14em; color: #B9BCF7; font-weight: 700; }}
-.hero h1 {{ color: white !important; font-size: 2.5rem; margin: 0.3rem 0 0.4rem 0; padding: 0; line-height: 1.1; }}
-.hero p {{ color: #D5D7F2; font-size: 1.02rem; margin: 0; max-width: 760px; }}
-.hero-cipler {{ margin-top: 1.1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; position: relative; z-index: 1; }}
-.hero-cip {{ background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px;
-             padding: 0.28rem 0.8rem; font-size: 0.8rem; color: #EEF0FF; font-weight: 600; }}
-.hero-cip i {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; font-style: normal; }}
+/* Üst başlık (sade, editoryal) */
+.hero {{ padding: 0.35rem 0 1.25rem 0; margin-bottom: 1.35rem; border-bottom: 1px solid {RENK['cizgi']}; }}
+.hero-ust {{ font-family: 'JetBrains Mono', monospace !important; font-size: 0.74rem; letter-spacing: 0.08em;
+             color: {RENK['gri']}; font-weight: 500; }}
+.hero h1 {{ color: {RENK['lacivert']} !important; font-size: 2.15rem; margin: 0.25rem 0 0.35rem 0;
+            padding: 0; line-height: 1.15; letter-spacing: -0.025em; }}
+.hero p {{ color: #4A5168; font-size: 0.98rem; margin: 0; max-width: 720px; line-height: 1.5; }}
+.hero-cipler {{ margin-top: 0.85rem; display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }}
+.hero-cip {{ background: white; border: 1px solid {RENK['cizgi']}; border-radius: 8px;
+             padding: 0.2rem 0.65rem; font-size: 0.78rem; color: #3D4460; font-weight: 500; }}
 
 /* Sekmeler: hap görünümü (eski baseweb ve yeni react-aria seçicileri) */
 .stTabs [role="tablist"] {{ gap: 6px !important; background: white; padding: 6px; border-radius: 14px;
@@ -192,9 +187,9 @@ h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weigh
 
 
 def hero(baslik, alt, cipler):
-    """Sayfanın üstündeki koyu başlık bandı. cipler: [(yazı, renk)]"""
-    c = "".join(f'<span class="hero-cip"><i style="background:{r}"></i>{html.escape(y)}</span>' for y, r in cipler)
-    return (f'<div class="hero"><div class="hero-ust">BIL 4129 · DOĞAL DİL İŞLEMEYE GİRİŞ</div>'
+    """Sayfanın üstündeki sade başlık alanı. cipler: [(yazı, renk)]"""
+    c = "".join(f'<span class="hero-cip">{html.escape(y)}</span>' for y, _ in cipler)
+    return (f'<div class="hero"><div class="hero-ust">BIL 4129 · Doğal Dil İşlemeye Giriş</div>'
             f'<h1>{baslik}</h1><p>{alt}</p><div class="hero-cipler">{c}</div></div>')
 
 
