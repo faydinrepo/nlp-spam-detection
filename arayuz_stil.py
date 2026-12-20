@@ -72,7 +72,9 @@ h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weigh
 /* Kartlar */
 .baslik-alt {{ color: {RENK['gri']}; font-size: 1rem; margin-bottom: 1.1rem; max-width: 900px; }}
 .kart {{ background: white; border: 1px solid {RENK['cizgi']}; border-radius: 20px; padding: 1.2rem 1.4rem;
-         box-shadow: 0 1px 2px rgba(20,27,52,0.04), 0 8px 24px rgba(20,27,52,0.05); }}
+         box-shadow: 0 1px 2px rgba(20,27,52,0.04), 0 8px 24px rgba(20,27,52,0.05);
+         transition: transform 0.16s ease, box-shadow 0.16s ease; }}
+.kart:hover {{ transform: translateY(-1px); box-shadow: 0 4px 10px rgba(20,27,52,0.06), 0 12px 28px rgba(20,27,52,0.07); }}
 .kart-acik {{ background: white; border: 1px dashed #CDD1E3; border-radius: 20px; padding: 1.3rem 1.4rem; color: #3D4460; line-height: 1.6; }}
 .bolum-baslik {{ font-size: 1.25rem; font-weight: 800; color: {RENK['lacivert']}; margin: 1.6rem 0 0.7rem 0; }}
 .karar {{ border-radius: 22px; padding: 1.5rem 1.6rem; box-shadow: 0 10px 30px rgba(20,27,52,0.07); }}
@@ -84,20 +86,61 @@ h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weigh
 .olcek {{ height: 10px; border-radius: 6px; margin-top: 1.1rem; position: relative;
           background: linear-gradient(90deg, {RENK['degil']} 0%, {RENK['degil']} 28%, {RENK['olabilir']} 32%,
           {RENK['olabilir']} 68%, {RENK['spam']} 72%, {RENK['spam']} 100%); }}
+.olcek-esik {{ position: absolute; top: -4px; width: 2px; height: 18px; background: rgba(20,27,52,0.32);
+               border-radius: 1px; margin-left: -1px; pointer-events: none; }}
 .olcek-imlec {{ position: absolute; top: -6px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%;
-                background: white; border: 4px solid {RENK['lacivert']}; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }}
+                background: white; border: 4px solid {RENK['lacivert']}; box-shadow: 0 2px 6px rgba(0,0,0,0.25); z-index: 2; }}
 .olcek-yazi {{ display: flex; justify-content: space-between; font-size: 0.76rem; color: {RENK['gri']}; margin-top: 0.45rem; }}
 .mini {{ display: inline-block; border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 600;
          margin: 0 0.35rem 0.4rem 0; background: white; border: 1px solid {RENK['cizgi']}; color: #3D4460; }}
 .kelime {{ border-radius: 7px; padding: 0.08rem 0.3rem; margin: 0 0.04rem; }}
 .metin-kutu {{ font-size: 1.05rem; line-height: 2.1; }}
-.istat {{ background: white; border: 1px solid {RENK['cizgi']}; border-radius: 18px; padding: 0.95rem 1.1rem; margin-bottom: 0.8rem;
-          box-shadow: 0 6px 18px rgba(20,27,52,0.04); }}
+.istat {{ background: white; border: 1px solid {RENK['cizgi']}; border-top: 3px solid {RENK['lacivert']};
+          border-radius: 18px; padding: 0.95rem 1.1rem; margin-bottom: 0.8rem;
+          box-shadow: 0 6px 18px rgba(20,27,52,0.04);
+          transition: transform 0.16s ease, box-shadow 0.16s ease; }}
+.istat:hover {{ transform: translateY(-1px); box-shadow: 0 8px 22px rgba(20,27,52,0.08); }}
 .istat-sayi {{ font-family: 'JetBrains Mono', monospace; font-size: 1.75rem; font-weight: 600; line-height: 1.15; }}
 .istat-yazi {{ font-size: 0.84rem; color: {RENK['gri']}; margin-top: 0.15rem; line-height: 1.35; }}
 .aciklama {{ font-size: 0.86rem; color: {RENK['gri']}; }}
+.lejant {{ margin-bottom: 0.5rem; }}
 .lejant span {{ display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; font-size: 0.85rem; color: #3D4460; }}
 .lejant i {{ width: 10px; height: 10px; border-radius: 3px; display: inline-block; }}
+.hizli-baslik {{ font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+                 color: {RENK['gri']}; margin-bottom: 0.35rem; }}
+.meta-sayac {{ font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: {RENK['gri']};
+               text-align: right; margin: -0.35rem 0 0.6rem 0; }}
+
+/* Yaklaşım karşılaştırma çubuğu */
+.yaklasim-kutu {{ background: white; border: 1px solid {RENK['cizgi']}; border-radius: 18px; padding: 0.95rem 1.2rem;
+                  margin-top: 0.75rem; box-shadow: 0 4px 14px rgba(20,27,52,0.04); }}
+.yaklasim-baslik {{ font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+                    color: {RENK['gri']}; margin-bottom: 0.55rem; }}
+.yaklasim-satir {{ display: grid; grid-template-columns: 108px 1fr 48px; align-items: center; gap: 10px;
+                   font-size: 0.84rem; color: #3D4460; margin-bottom: 0.42rem; }}
+.yaklasim-satir:last-child {{ margin-bottom: 0; }}
+.yaklasim-cubuk {{ height: 8px; border-radius: 999px; background: {RENK['acik']}; overflow: hidden; }}
+.yaklasim-dolgu {{ height: 100%; border-radius: 999px; transition: width 0.25s ease; }}
+.yaklasim-deger {{ font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 600; text-align: right; }}
+
+/* Numaralı rehber kartları */
+.adim-liste {{ display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.85rem; }}
+.adim-oge {{ display: flex; align-items: flex-start; gap: 0.75rem; }}
+.adim-no {{ flex: 0 0 24px; height: 24px; border-radius: 8px; background: #EEF0FF; color: {RENK['vurgu']};
+            font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; margin-top: 1px; }}
+.adim-metin {{ font-size: 0.9rem; color: #3D4460; line-height: 1.45; }}
+.esik-satir {{ display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.85rem;
+               border-top: 1px solid {RENK['cizgi']}; }}
+
+/* Canlı durum rozeti */
+.canli-rozet {{ display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 0.3rem 0.85rem;
+                font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 0.6rem; }}
+.canli-nokta {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
+.canli-nokta.aktif {{ animation: nabiz 1.4s ease-in-out infinite; }}
+@keyframes nabiz {{ 0% {{ box-shadow: 0 0 0 0 rgba(229,72,77,0.55); }}
+                    70% {{ box-shadow: 0 0 0 8px rgba(229,72,77,0); }}
+                    100% {{ box-shadow: 0 0 0 0 rgba(229,72,77,0); }} }}
 
 /* Telefon */
 .telefon {{ width: 100%; max-width: 345px; box-sizing: border-box; height: 670px; margin: 0 auto; border-radius: 50px;
@@ -117,12 +160,20 @@ h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weigh
 .avatar {{ flex: 0 0 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
            font-size: 0.72rem; font-weight: 800; color: white; }}
 .mesaj-govde {{ flex: 1; min-width: 0; }}
-.mesaj-ust {{ display: flex; justify-content: space-between; font-size: 0.7rem; color: {RENK['gri']}; font-weight: 600; }}
+.mesaj-ust {{ display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: {RENK['gri']}; font-weight: 600; gap: 6px; }}
+.dil-etiket {{ font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 600; padding: 1px 5px;
+               border-radius: 5px; background: {RENK['acik']}; color: #3D4460; border: 1px solid {RENK['cizgi']}; margin-left: 4px; }}
 .mesaj-metin {{ font-size: 0.82rem; color: #1F2437; margin: 3px 0 7px 0; line-height: 1.35; overflow-wrap: anywhere; }}
 .mesaj-alt {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }}
 .rozet {{ border-radius: 999px; padding: 2px 9px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; }}
 .neden {{ font-size: 0.66rem; color: {RENK['gri']}; }}
 .bos {{ text-align: center; color: {RENK['gri']}; margin-top: 50%; font-size: 0.9rem; padding: 0 24px; line-height: 1.5; }}
+
+/* Hata satırları */
+.hata-satir {{ display: flex; flex-direction: column; gap: 0.35rem; background: #FAFBFD; border: 1px solid {RENK['cizgi']};
+               border-left: 3.5px solid {RENK['gri']}; border-radius: 14px; padding: 0.75rem 0.95rem; margin-bottom: 0.55rem; }}
+.hata-ust {{ display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }}
+.hata-metin {{ font-size: 0.9rem; color: #1F2437; line-height: 1.45; }}
 
 /* Karışıklık tablosu */
 .karisiklik {{ border-collapse: separate; border-spacing: 6px; width: 100%; font-size: 0.92rem; }}
@@ -130,6 +181,12 @@ h1, h2, h3, h4 {{ color: {RENK['lacivert']}; letter-spacing: -0.02em; font-weigh
 .karisiklik td, .karisiklik th {{ padding: 0.7rem 0.8rem; text-align: center; border-radius: 12px; border: none !important; }}
 .karisiklik th {{ font-weight: 700; color: #3D4460; background: transparent; }}
 .karisiklik td b {{ font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; }}
+
+/* Altbilgi */
+.altbilgi {{ margin-top: 2.6rem; padding: 1.15rem 1.4rem; border-top: 1px solid {RENK['cizgi']};
+             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+             font-size: 0.82rem; color: {RENK['gri']}; }}
+.altbilgi b {{ color: {RENK['lacivert']}; font-weight: 700; }}
 </style>
 """
 
@@ -150,14 +207,14 @@ def karar_karti(karar, olasilik, spam_diyen, toplam, dil_adi):
     <div class="karar-etiket" style="color:{KOYU[karar]}">{ETIKET[karar]}</div>
     <div class="karar-yuzde" style="color:{KOYU[karar]}">%{yuzde:.0f}</div></div>
   <div class="karar-alt"><b>{toplam} modelin ortalaması</b> &nbsp;·&nbsp; tek tek bakıldığında <b>{spam_diyen}/{toplam}</b> model spam dedi &nbsp;·&nbsp; {dil_adi}</div>
-  <div class="olcek"><div class="olcek-imlec" style="left: {yuzde:.1f}%"></div></div>
+  <div class="olcek"><div class="olcek-esik" style="left:30%"></div><div class="olcek-esik" style="left:70%"></div><div class="olcek-imlec" style="left: {yuzde:.1f}%"></div></div>
   <div class="olcek-yazi"><span>Spam değil</span><span>%30</span><span>Spam olabilir</span><span>%70</span><span>Spam</span></div>
 </div>"""
 
 
 def istat(sayi, yazi, renk=None):
     renk = renk or RENK["lacivert"]
-    return f'<div class="istat"><div class="istat-sayi" style="color:{renk}">{sayi}</div><div class="istat-yazi">{yazi}</div></div>'
+    return f'<div class="istat" style="border-top-color:{renk}"><div class="istat-sayi" style="color:{renk}">{sayi}</div><div class="istat-yazi">{yazi}</div></div>'
 
 
 def rozet(karar, metin):
@@ -173,11 +230,13 @@ def telefon(mesajlar, saat, baslik_alt, bos_yazi):
             renk = RENK[m["karar"]]
             neden = f'<span class="neden">neden: {html.escape(m["neden"])}</span>' if m.get("neden") else ""
             bas = m["gonderen"][-2:]
+            dil_kod = m.get("dil", "").upper()
+            dil_html = f'<span class="dil-etiket">{html.escape(dil_kod)}</span>' if dil_kod else ""
             ogeler.append(f"""
-<div class="mesaj{' yeni' if m.get('yeni') else ''}">
+<div class="mesaj{' yeni' if m.get('yeni') else ''}" style="border-left: 3.5px solid {renk};">
   <div class="avatar" style="background:{renk}">{html.escape(bas)}</div>
   <div class="mesaj-govde">
-    <div class="mesaj-ust"><span>{html.escape(m['gonderen'])}</span><span>{m['saat']}</span></div>
+    <div class="mesaj-ust"><span>{html.escape(m['gonderen'])}{dil_html}</span><span>{m['saat']}</span></div>
     <div class="mesaj-metin">{html.escape(m['metin'])}</div>
     <div class="mesaj-alt">{rozet(m['karar'], f"{ETIKET[m['karar']]} · %{m['olas'] * 100:.0f}")}{neden}</div>
   </div>
@@ -196,3 +255,83 @@ def telefon(mesajlar, saat, baslik_alt, bos_yazi):
   </div>
   <div class="liste">{icerik}</div>
 </div></div>"""
+
+
+def durum_rozeti(calisiyor, kalan_sn):
+    if calisiyor:
+        return (f'<div class="canli-rozet" style="background:{ARKA["spam"]};color:{KOYU["spam"]};border:1px solid {RENK["spam"]}44">'
+                f'<span class="canli-nokta aktif" style="background:{RENK["spam"]}"></span>'
+                f'CANLI &nbsp;·&nbsp; kalan {int(kalan_sn)} sn</div>')
+    return (f'<div class="canli-rozet" style="background:{ARKA["degil"]};color:{KOYU["degil"]};border:1px solid {RENK["degil"]}44">'
+            f'<span class="canli-nokta" style="background:{RENK["degil"]}"></span>'
+            f'TAMAMLANDI</div>')
+
+
+def bos_analiz_karti():
+    return f"""
+<div class="kart" style="margin-top:0.2rem">
+  <b style="color:{RENK['lacivert']};font-size:1.05rem">Nasıl çalışır?</b>
+  <div class="adim-liste">
+    <div class="adim-oge"><div class="adim-no">1</div><div class="adim-metin">Soldaki <b>hızlı örneklerden</b> birine tıklayın veya kendi SMS / e-posta metninizi yazın.</div></div>
+    <div class="adim-oge"><div class="adim-no">2</div><div class="adim-metin">Mesaj dili otomatik algılanır; uygun geleneksel ve Transformer modelleri paralel olarak olasılık üretir.</div></div>
+    <div class="adim-oge"><div class="adim-no">3</div><div class="adim-metin">Kararı, kelimelerin katkı paylarını ve model karşılaştırmasını anında inceleyin.</div></div>
+  </div>
+  <div class="esik-satir">
+    <span class="mini" style="background:{ARKA['degil']};color:{KOYU['degil']};border-color:{RENK['degil']}55">%30 altı: Spam değil</span>
+    <span class="mini" style="background:{ARKA['olabilir']};color:{KOYU['olabilir']};border-color:{RENK['olabilir']}55">%30–70: Spam olabilir</span>
+    <span class="mini" style="background:{ARKA['spam']};color:{KOYU['spam']};border-color:{RENK['spam']}55">%70 ve üstü: Spam</span>
+  </div>
+</div>"""
+
+
+def sim_rehber_karti():
+    return f"""
+<div class="kart">
+  <b style="color:{RENK['lacivert']};font-size:1.02rem">Simülasyon akışı</b>
+  <div class="adim-liste">
+    <div class="adim-oge"><div class="adim-no">1</div><div class="adim-metin">Sol panelden süre, mesaj aralığı, dil, kaynak ve karar modelini seçin.</div></div>
+    <div class="adim-oge"><div class="adim-no">2</div><div class="adim-metin"><b>Başlat</b> ile eğitimde hiç görülmemiş mesajlar belirlediğiniz aralıklarla telefona düşer ve anlık etiketlenir.</div></div>
+    <div class="adim-oge"><div class="adim-no">3</div><div class="adim-metin">Süre dolduğunda (veya durdurduğunuzda) karışıklık matrisi ve hata incelemesiyle özet rapor oluşturulur.</div></div>
+  </div>
+  <div class="esik-satir">
+    <span class="mini">Yalnızca test &amp; üretilmiş veri</span>
+    <span class="mini">Anlık etiketleme</span>
+  </div>
+</div>"""
+
+
+def _yaklasim_renk(p):
+    if p >= 0.70:
+        return RENK["spam"], KOYU["spam"]
+    if p >= 0.30:
+        return RENK["olabilir"], KOYU["olabilir"]
+    return RENK["degil"], KOYU["degil"]
+
+
+def yaklasim_ozeti(geleneksel_ort, transformer_ort):
+    g_yuzde = max(0.0, min(100.0, float(geleneksel_ort) * 100))
+    t_yuzde = max(0.0, min(100.0, float(transformer_ort) * 100))
+    g_renk, g_koyu = _yaklasim_renk(float(geleneksel_ort))
+    t_renk, t_koyu = _yaklasim_renk(float(transformer_ort))
+    return f"""
+<div class="yaklasim-kutu">
+  <div class="yaklasim-baslik">Yaklaşım bazlı ortalama olasılık</div>
+  <div class="yaklasim-satir">
+    <span>Geleneksel</span>
+    <div class="yaklasim-cubuk"><div class="yaklasim-dolgu" style="width:{g_yuzde:.1f}%;background:{g_renk}"></div></div>
+    <span class="yaklasim-deger" style="color:{g_koyu}">%{g_yuzde:.0f}</span>
+  </div>
+  <div class="yaklasim-satir">
+    <span>Transformer</span>
+    <div class="yaklasim-cubuk"><div class="yaklasim-dolgu" style="width:{t_yuzde:.1f}%;background:{t_renk}"></div></div>
+    <span class="yaklasim-deger" style="color:{t_koyu}">%{t_yuzde:.0f}</span>
+  </div>
+</div>"""
+
+
+def altbilgi(aktif_modeller_metin):
+    return (f'<div class="altbilgi">'
+            f'<div><b>BIL 4129 · Doğal Dil İşlemeye Giriş</b> &nbsp;·&nbsp; '
+            f'Burak YILMAZ, Caner MUTLU, Faruk DEMIR, Furkan AYDIN, Mustafa ÖZMEN</div>'
+            f'<div class="mono">Aktif ortam: {html.escape(aktif_modeller_metin)}</div>'
+            f'</div>')

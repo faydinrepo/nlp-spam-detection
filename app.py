@@ -25,7 +25,8 @@ import streamlit as st
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from sklearn.model_selection import train_test_split
 
-from arayuz_stil import ARKA, CSS, ETIKET, KOYU, RENK, hero, istat, karar_karti, telefon
+from arayuz_stil import (ARKA, CSS, ETIKET, KOYU, RENK, altbilgi, bos_analiz_karti, durum_rozeti, hero, istat,
+                         karar_karti, sim_rehber_karti, telefon, yaklasim_ozeti)
 from yardimci import (ANA_DIZIN, ISLENMIS_VERI, KLASIK_SECIM, MODELLER, RANDOM_STATE, SEKILLER, SONUCLAR, dil_tahmin,
                       klasik_pipeline, metin_temizle, olasilik, sms_yukle, spam_turu_bul, turkce_sms_indir,
                       turkce_sms_yukle)
@@ -143,6 +144,32 @@ def klasik_modelleri_yukle(dil):
     return modeller
 
 
+def _transformer_adaylari(dil):
+    if dil == "tr":
+        return [("Türkçe BERT", MODELLER / "turkbert_best", os.environ.get("TURKBERT_REPO", "").strip())]
+    return [
+        ("DistilBERT", MODELLER / "distilbert_best", os.environ.get("DISTILBERT_REPO", "").strip()),
+        ("BERT", MODELLER / "bert_best", os.environ.get("BERT_REPO", "").strip()),
+    ]
+
+
+def mevcut_transformer_adlari(dil=None):
+    """Ağırlıkları belleğe yüklemeden kullanılabilir Transformer model adlarını döndürür."""
+    try:
+        import transformer_yardimci as ty
+    except Exception:  # noqa: BLE001
+        return []
+    if not ty.TORCH_VAR:
+        return []
+    diller = [dil] if dil else ["en", "tr"]
+    adlar = []
+    for d in diller:
+        for ad, yerel, repo in _transformer_adaylari(d):
+            if (yerel / "config.json").exists() or bool(repo):
+                adlar.append(ad)
+    return adlar
+
+
 @st.cache_resource(show_spinner="Transformer modelleri yükleniyor...")
 def transformer_modelleri_yukle(dil):
     try:
@@ -151,9 +178,7 @@ def transformer_modelleri_yukle(dil):
         return {}
     if not ty.TORCH_VAR:
         return {}
-    adaylar = ([("Türkçe BERT", MODELLER / "turkbert_best", os.environ.get("TURKBERT_REPO", "").strip())] if dil == "tr" else
-               [("DistilBERT", MODELLER / "distilbert_best", os.environ.get("DISTILBERT_REPO", "").strip()),
-                ("BERT", MODELLER / "bert_best", os.environ.get("BERT_REPO", "").strip())])
+    adaylar = _transformer_adaylari(dil)
     yuklenen = {}
     for ad, yerel, repo in adaylar:
         kaynak = yerel if (yerel / "config.json").exists() else (repo or None)
@@ -260,6 +285,28 @@ def vurgulu_metin(temiz, katki):
 # ---------------------------------------------------------------------------
 # Sekme 1: Mesaj analizi
 # ---------------------------------------------------------------------------
+HIZLI_ORNEKLER = [
+    ("Ödül Spam (EN)", ORNEK_MESAJLAR["İngilizce · ödül spam'i"][0]),
+    ("Phishing", ORNEK_MESAJLAR["Görülmeyen tür · phishing"][0]),
+    ("Türkçe Spam", ORNEK_MESAJLAR["Türkçe · kampanya spam'i"][0]),
+    ("Normal Mesaj", ORNEK_MESAJLAR["Türkçe · normal"][0]),
+]
+
+
+def analiz_calistir(metin, dil_secim="Otomatik"):
+    dil = {"İngilizce": "en", "Türkçe": "tr"}.get(dil_secim) or dil_tahmin(metin)
+    klasik, transformer, dusuldu = modeller(dil)
+    model_dil = "en" if dusuldu else dil
+    ol = olasiliklar([metin], model_dil, klasik, transformer)
+    katki, temiz = kelime_katkilari(metin, model_dil, klasik)
+    st.session_state["son_analiz"] = dict(metin=metin, dil=dil, dusuldu=dusuldu, ol=ol, katki=katki, temiz=temiz)
+
+
+def _metni_temizle():
+    st.session_state["girdi_metin"] = ""
+    st.session_state.pop("son_analiz", None)
+
+
 def ornek_sec():
     secim = st.session_state.get("ornek_secim")
     if secim and secim in st.session_state["_ornek_harita"]:
@@ -274,39 +321,48 @@ def analiz_sekmesi():
 
     sol, sag = st.columns([1.05, 1], gap="large")
     with sol:
+        st.markdown('<div class="hizli-baslik">Hızlı örnekler</div>', unsafe_allow_html=True)
+        h_cols = st.columns(4)
+        for col, (etiket, ornek_metin) in zip(h_cols, HIZLI_ORNEKLER):
+            if col.button(etiket, width="stretch", key=f"hizli_{etiket}"):
+                st.session_state["girdi_metin"] = ornek_metin
+                analiz_calistir(ornek_metin, "Otomatik")
+                st.rerun()
+
         st.selectbox("Hazır örnek", list(harita), index=None, placeholder="Bir örnek seçin veya aşağıya kendi mesajınızı yazın",
                      key="ornek_secim", on_change=ornek_sec)
         metin = st.text_area("Mesaj", key="girdi_metin", height=150, placeholder="SMS veya e-posta metni...")
-        a1, a2 = st.columns([1, 1.4])
-        dil_secim = a2.radio("Dil", ["Otomatik", "İngilizce", "Türkçe"], horizontal=True, label_visibility="collapsed")
+        st.markdown(f'<div class="meta-sayac">{len(metin)} karakter &nbsp;·&nbsp; {len(metin.split())} kelime</div>',
+                    unsafe_allow_html=True)
+        a1, a2, a3 = st.columns([1, 0.55, 1.45])
+        dil_secim = a3.radio("Dil", ["Otomatik", "İngilizce", "Türkçe"], horizontal=True, label_visibility="collapsed")
         if a1.button("Analiz Et", type="primary", width="stretch"):
             if not metin.strip():
                 st.warning("Lütfen bir mesaj yazın.")
             else:
-                dil = {"İngilizce": "en", "Türkçe": "tr"}.get(dil_secim) or dil_tahmin(metin)
-                klasik, transformer, dusuldu = modeller(dil)
-                model_dil = "en" if dusuldu else dil
-                ol = olasiliklar([metin], model_dil, klasik, transformer)
-                katki, temiz = kelime_katkilari(metin, model_dil, klasik)
-                st.session_state["son_analiz"] = dict(metin=metin, dil=dil, dusuldu=dusuldu, ol=ol, katki=katki, temiz=temiz)
+                analiz_calistir(metin, dil_secim)
+        a2.button("Temizle", width="stretch", on_click=_metni_temizle)
 
     sonuc = st.session_state.get("son_analiz")
     with sag:
         if not sonuc:
-            st.markdown('<div class="kart-acik" style="margin-top:1.8rem">Mesajı yazıp <b>Analiz Et</b>\'e basın. '
-                        'Karar, bütün modellerin spam olasılıklarının ortalamasıyla verilir: '
-                        f'<span style="color:{RENK["spam"]}"><b>%70 ve üstü spam</b></span>, '
-                        f'<span style="color:{RENK["olabilir"]}"><b>%30–70 spam olabilir</b></span>, '
-                        f'<span style="color:{RENK["degil"]}"><b>%30 altı spam değil</b></span>.</div>',
-                        unsafe_allow_html=True)
+            st.markdown(bos_analiz_karti(), unsafe_allow_html=True)
             return
         ort = float(np.mean([v[0][0] for v in sonuc["ol"].values()]))
         spam_diyen = sum(v[0][0] >= 0.5 for v in sonuc["ol"].values())
         st.markdown(karar_karti(karar_ver(ort), ort, spam_diyen, len(sonuc["ol"]), DIL_ADI[sonuc["dil"]]), unsafe_allow_html=True)
+        gl_olas = [float(v[0][0]) for v in sonuc["ol"].values() if v[1] == "Geleneksel"]
+        tr_olas = [float(v[0][0]) for v in sonuc["ol"].values() if v[1] == "Transformer"]
+        if gl_olas and tr_olas:
+            st.markdown(yaklasim_ozeti(float(np.mean(gl_olas)), float(np.mean(tr_olas))), unsafe_allow_html=True)
         st.write("")
         tur = TUR_ETIKETLERI.get(spam_turu_bul(sonuc["metin"], sonuc["dil"]), "-")
-        st.markdown(f'<span class="mini" >Kural tabanlı tür: {tur}</span>'
-                    f'<span class="mini" >{len(sonuc["ol"])} model</span>', unsafe_allow_html=True)
+        kelime_kumesi = set(sonuc["temiz"].split())
+        bulunan_tokenlar = [TOKEN_ADI[t] for t in ("urltoken", "teltoken", "paratoken", "emailtoken") if t in kelime_kumesi]
+        token_cipler = "".join(f'<span class="mini mono">{html.escape(t)}</span>' for t in bulunan_tokenlar)
+        st.markdown(f'<span class="mini">Kural tabanlı tür: {tur}</span>'
+                    f'<span class="mini">{len(sonuc["ol"])} model</span>'
+                    f'{token_cipler}', unsafe_allow_html=True)
         if sonuc["dusuldu"]:
             st.warning("Türkçe model bulunamadı; İngilizce modeller kullanıldı. Bu modeller Türkçe kelimeleri tanımaz, "
                        "yalnızca numara/link/tutar gibi ipuçlarına bakar.")
@@ -321,9 +377,13 @@ def analiz_sekmesi():
         negatif = [(o, k) for o, k in katki if k < -0.1 and anlamli(o)][:4]
         c1, c2 = st.columns([1.5, 1], gap="large")
         with c1:
+            st.markdown(f'<div class="lejant">'
+                        f'<span><i style="background:rgba(214,69,69,0.7)"></i>Spam yönüne iter</span>'
+                        f'<span><i style="background:rgba(46,139,87,0.7)"></i>Normal yönüne iter</span>'
+                        f'</div>', unsafe_allow_html=True)
             st.markdown(f'<div class="kart metin-kutu">{vurgulu_metin(sonuc["temiz"], katki)}</div>', unsafe_allow_html=True)
             st.markdown('<div class="aciklama" style="margin-top:0.4rem">Model mesajı temizlenmiş haliyle görür. '
-                        'Kırmızı kelimeler kararı spam yönüne, yeşil kelimeler normal yönüne iter; renk koyulaştıkça etki artar.</div>',
+                        'Renk koyulaştıkça kelimenin karara etkisi artar.</div>',
                         unsafe_allow_html=True)
         with c2:
             cip = 'class="mini mono" style="background:{};color:{};border-color:{}55"'
@@ -346,19 +406,29 @@ def analiz_sekmesi():
                     'geliyor. Bu durum, eğitimde hiç görülmemiş yeni spam türlerinin neden zor yakalandığını da gösteriyor.</div>',
                     unsafe_allow_html=True)
 
-    with st.expander("Model ayrıntıları"):
+    with st.expander("Model ayrıntıları", expanded=True):
         satirlar = [{"Model": ad, "Yaklaşım": yak, "Spam olasılığı (%)": round(float(p[0]) * 100, 1),
                      "Karar": ETIKET[karar_ver(float(p[0]))], "Süre (ms)": round(ms, 1)}
                     for ad, (p, yak, ms) in sonuc["ol"].items()]
         df = pd.DataFrame(satirlar)
-        st.dataframe(df, width="stretch", hide_index=True, column_config={
+        df["Etiket"] = df["Spam olasılığı (%)"].map(lambda v: f"{v:.1f}%")
+        st.dataframe(df.drop(columns=["Etiket"]), width="stretch", hide_index=True, column_config={
             "Spam olasılığı (%)": st.column_config.ProgressColumn("Spam olasılığı (%)", format="%.1f%%", min_value=0, max_value=100)})
-        grafik = alt.Chart(df).mark_bar(cornerRadiusEnd=4, height=22).encode(
-            x=alt.X("Spam olasılığı (%):Q", scale=alt.Scale(domain=[0, 100])),
+        esikler_df = pd.DataFrame({"esik": [30, 70]})
+        esikler = alt.Chart(esikler_df).mark_rule(strokeDash=[4, 4], color="#9AA0B8", strokeWidth=1.5).encode(
+            x=alt.X("esik:Q")
+        )
+        bar = alt.Chart(df).mark_bar(cornerRadiusEnd=5, height=22).encode(
+            x=alt.X("Spam olasılığı (%):Q", scale=alt.Scale(domain=[0, 108]), title="Spam olasılığı (%)"),
             y=alt.Y("Model:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320)),
             color=alt.Color("Karar:N", scale=alt.Scale(domain=list(ETIKET.values()),
-                                                         range=[RENK["spam"], RENK["olabilir"], RENK["degil"]]), legend=None))
-        st.altair_chart(grafik.properties(height=max(150, 38 * len(df))), width="stretch")
+                                                         range=[RENK["spam"], RENK["olabilir"], RENK["degil"]]), legend=None),
+            tooltip=["Model", "Yaklaşım", "Spam olasılığı (%)", "Karar", "Süre (ms)"])
+        etiketler = alt.Chart(df).mark_text(align="left", dx=5, fontSize=11, fontWeight=600, color="#141B34").encode(
+            x=alt.X("Spam olasılığı (%):Q"),
+            y=alt.Y("Model:N", sort="-x"),
+            text=alt.Text("Etiket:N"))
+        st.altair_chart((bar + etiketler + esikler).properties(height=max(165, 38 * len(df))), width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -471,10 +541,28 @@ def simulasyon_sekmesi():
                               help="Test kümesi: modellerin eğitimde görmediği gerçek SMS'ler. Üretilmiş: bizim yazdığımız güncel "
                                    "mesajlar (kargo, banka, bahis dolandırıcılığı...).")
             spam_orani = st.slider("Spam oranı (%)", 10, 80, 40, 5, disabled=calisiyor) / 100
-            karar_modeli = st.selectbox("Karar veren model", ["Tüm modellerin ortalaması",
-                                                              "En iyi geleneksel model (TF-IDF karakter + LR)",
-                                                              "Transformer (BERT / Türkçe BERT)"], disabled=calisiyor)
-            st.caption(f"Yaklaşık {max(1, sure // aralik)} mesaj gelecek.")
+            diller = {"Türkçe": ["tr"], "İngilizce": ["en"], "Karışık": ["tr", "en"]}[dil_secim]
+            eksik_tr_diller = [DIL_ADI[d] for d in diller if not mevcut_transformer_adlari(d)]
+            tr_var = len(eksik_tr_diller) < len(diller)
+            model_secenekleri = [
+                "Tüm modellerin ortalaması",
+                "En iyi geleneksel model (TF-IDF karakter + LR)",
+            ]
+            if tr_var:
+                model_secenekleri.append("Transformer (BERT / Türkçe BERT)")
+            karar_modeli = st.selectbox("Karar veren model", model_secenekleri, disabled=calisiyor)
+            if not tr_var:
+                st.caption("Seçili dilde yüklü Transformer modeli yok; yalnızca geleneksel modeller çalışır.")
+            elif eksik_tr_diller and karar_modeli == "Transformer (BERT / Türkçe BERT)":
+                st.caption(f"{', '.join(eksik_tr_diller)} için yüklü Transformer modeli yok; bu dildeki mesajlarda geleneksel modellerin ortalaması kullanılır.")
+            istenen = max(1, sure // aralik)
+            havuz_boyutu = sum(len(mesaj_havuzu(d, kaynak)) for d in diller)
+            if havuz_boyutu == 0:
+                st.caption("Seçilen dil ve kaynak için mesaj bulunamadı.")
+            elif istenen > havuz_boyutu:
+                st.caption(f"En fazla {havuz_boyutu} mesaj gelecek (seçilen havuzda {havuz_boyutu} benzersiz mesaj var; süre erken tamamlanır).")
+            else:
+                st.caption(f"Yaklaşık {istenen} mesaj gelecek.")
             b1, b2 = st.columns(2)
             if b1.button("Başlat", type="primary", width="stretch", disabled=calisiyor):
                 with st.spinner("Mesajlar hazırlanıyor ve modeller çalıştırılıyor..."):
@@ -485,10 +573,15 @@ def simulasyon_sekmesi():
                     st.session_state["sim"] = dict(durum="calisiyor", bas=time.time(), sure=sure, aralik=aralik, plan=plan,
                                                    ayar=f"{dil_secim} · {kaynak} · {karar_modeli}")
                     st.rerun()
-            if b2.button("Durdur", width="stretch", disabled=not calisiyor):
-                sim["durum"] = "bitti"
-                sim["durdurma"] = time.time()
-                st.rerun()
+            if calisiyor:
+                if b2.button("Durdur", width="stretch"):
+                    sim["durum"] = "bitti"
+                    sim["durdurma"] = time.time()
+                    st.rerun()
+            else:
+                if b2.button("Sıfırla", width="stretch", disabled=not bool(sim)):
+                    st.session_state.pop("sim", None)
+                    st.rerun()
 
     @st.fragment(run_every=1.0 if calisiyor else None)
     def canli_ekran():
@@ -498,6 +591,8 @@ def simulasyon_sekmesi():
             with orta:
                 st.markdown(telefon([], "12:00", "Simülasyon bekleniyor", "Ayarları seçip <b>Başlat</b>'a basın."),
                             unsafe_allow_html=True)
+            with sag:
+                st.markdown(sim_rehber_karti(), unsafe_allow_html=True)
             return
         simdi = sim.get("durdurma", time.time()) if sim["durum"] == "bitti" else time.time()
         gecen = simdi - sim["bas"]
@@ -515,8 +610,7 @@ def simulasyon_sekmesi():
             st.markdown(telefon(gorunen[::-1], time.strftime("%H:%M"), f"{k} mesaj", ""), unsafe_allow_html=True)
         with sag:
             kalan = max(0, int(sim["sure"] - gecen))
-            durum = "Çalışıyor" if sim["durum"] == "calisiyor" else "Bitti"
-            st.markdown(f"**Durum:** {durum} &nbsp;·&nbsp; kalan **{kalan} sn**")
+            st.markdown(durum_rozeti(sim["durum"] == "calisiyor", kalan), unsafe_allow_html=True)
             st.progress(min(1.0, gecen / sim["sure"]))
             say = {kk: sum(g["karar"] == kk for g in gorunen) for kk in ("spam", "olabilir", "degil")}
             c1, c2 = st.columns(2)
@@ -540,11 +634,12 @@ def rapor_bolumu(plan):
         return
     r = sim_rapor(plan)
     st.markdown('<div class="bolum-baslik" style="margin-top:2.2rem">Simülasyon raporu</div>', unsafe_allow_html=True)
-    cumle = (f"**{r['n']}** mesaj geldi, bunlardan **{r['s']}** tanesi gerçekten spamdi. "
-             f"Modeller **{r['spam_dedi']}** mesaja kesin spam dedi: **{r['tp']}** tanesi doğru, **{r['fp']}** tanesi yanlış alarm. "
-             f"**{r['ol_s'] + r['ol_h']}** mesaj 'spam olabilir' olarak işaretlendi; bunlardan **{r['ol_s']}** tanesi gerçekten spamdi. "
-             f"Kaçırılan spam sayısı: **{r['fn']}**.")
-    st.markdown(cumle)
+    cumle_html = (f"<b>{r['n']}</b> mesaj geldi, bunlardan <b>{r['s']}</b> tanesi gerçekten spamdi. "
+                  f"Modeller <b>{r['spam_dedi']}</b> mesaja kesin spam dedi: <b>{r['tp']}</b> tanesi doğru, <b>{r['fp']}</b> tanesi yanlış alarm. "
+                  f"<b>{r['ol_s'] + r['ol_h']}</b> mesaj 'spam olabilir' olarak işaretlendi; bunlardan <b>{r['ol_s']}</b> tanesi gerçekten spamdi. "
+                  f"Kaçırılan spam sayısı: <b>{r['fn']}</b>.")
+    st.markdown(f'<div class="kart" style="margin-bottom:1rem;line-height:1.65;color:#2E354E">{cumle_html}</div>',
+                unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     k1.markdown(istat(f"%{r['kesin_dogruluk'] * 100:.0f}", "kesin kararların doğruluğu<br>(spam olabilirler hariç)"), unsafe_allow_html=True)
     k2.markdown(istat(f"%{r['yakalama'] * 100:.0f}", "spam yakalama oranı<br>(spam + spam olabilir)", RENK["spam"]), unsafe_allow_html=True)
@@ -570,9 +665,23 @@ def rapor_bolumu(plan):
         if not hatalar:
             st.write("Hata yok.")
         for p in hatalar:
-            ne = "kaçırılan spam" if p["gercek"] == "spam" else ("yanlış alarm" if p["karar"] == "spam" else "normal mesaja 'spam olabilir'")
-            st.markdown(f'<span class="mini" >{ne} · %{p["olas"] * 100:.0f} · {p["kaynak"]}</span> '
-                        f'{html.escape(p["metin"][:160])}', unsafe_allow_html=True)
+            if p["gercek"] == "spam":
+                ne, tip = "Kaçırılan spam", "spam"
+            elif p["karar"] == "spam":
+                ne, tip = "Yanlış alarm", "spam"
+            else:
+                ne, tip = "Normal mesaja 'spam olabilir'", "olabilir"
+            st.markdown(
+                f'<div class="hata-satir" style="border-left-color:{RENK[tip]}">'
+                f'<div class="hata-ust">'
+                f'<span class="mini" style="background:{ARKA[tip]};color:{KOYU[tip]};border-color:{RENK[tip]}55;margin:0">{ne}</span>'
+                f'<span class="mini mono" style="margin:0">%{p["olas"] * 100:.0f}</span>'
+                f'<span class="mini" style="margin:0">{html.escape(p["kaynak"])}</span>'
+                f'</div>'
+                f'<div class="hata-metin">{html.escape(p["metin"][:200])}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -588,23 +697,44 @@ def sonuclar_sekmesi():
         c[2].markdown(istat(f"{oz.enron_auc.min():.2f}–{oz.enron_auc.max():.2f}", "e-postada ROC-AUC (rastgele = 0.50)", RENK["spam"]), unsafe_allow_html=True)
         c[3].markdown(istat(f"{oz.enron_f1_uyarlama_200.min():.2f}–{oz.enron_f1_uyarlama_200.max():.2f}", "+200 e-posta ile Enron F1", RENK["degil"]), unsafe_allow_html=True)
         st.write("")
-    sekiller = [("hafta11_genel_karsilastirma.png", "Üç testin büyük resmi"),
-                ("hafta10_gorulmeyen_recall.png", "Görülmeyen spam türü: aynı test mesajlarında recall"),
-                ("hafta11_kisa_yol.png", "Kısa yol analizi: numara / para / link silinince recall"),
-                ("hafta10_cross_dataset.png", "SMS → Enron: ROC-AUC ve baz çizgisi"),
-                ("hafta10_alan_uyarlama.png", "Alan uyarlama: SMS eğitimine e-posta eklemek"),
-                ("hafta11_hiz_maliyet_f1.png", "Aynı donanımda (CPU) hız ve başarı"),
-                ("turkce_sonuclar.png", "Türkçe: İngilizce modeller ve Türkçe eğitim")]
+    sekiller = [
+        ("hafta11_genel_karsilastirma.png", "Üç testin büyük resmi",
+         "Standart SMS testinde yüksek olan tüm modeller alan dışı e-postada belirgin biçimde düşüyor."),
+        ("hafta10_gorulmeyen_recall.png", "Görülmeyen spam türü: aynı test mesajlarında recall",
+         "Eğitimde hiç görülmeyen spam türlerinde Transformer modelleri kaybı en düşük düzeyde tutuyor."),
+        ("hafta11_kisa_yol.png", "Kısa yol analizi: numara / para / link silinince recall",
+         "Yüzeysel ipuçları kaldırıldığında bütün modellerin recall değeri 7–30 puan geriliyor."),
+        ("hafta10_cross_dataset.png", "SMS → Enron: ROC-AUC ve baz çizgisi",
+         "Yalnızca SMS ile eğitilen modeller e-posta alanında rastgele düzeyine (0.50) yaklaşıyor."),
+        ("hafta10_alan_uyarlama.png", "Alan uyarlama: SMS eğitimine e-posta eklemek",
+         "Eğitime 200 etiketli e-posta eklemek bile Enron F1 skorunu 0.77–0.92 bandına taşıyor."),
+        ("hafta11_hiz_maliyet_f1.png", "Aynı donanımda (CPU) hız ve başarı",
+         "Klasik modeller benzer SMS F1 değerine yüzlerce kat daha düşük gecikme ve boyutla ulaşıyor."),
+        ("turkce_sonuclar.png", "Türkçe: İngilizce modeller ve Türkçe eğitim",
+         "İngilizce modeller Türkçe ipucusuz spam'leri kaçırırken Türkçe eğitimle F1 0.97–1.00 aralığına çıkıyor."),
+    ]
     from PIL import Image
-    var = [(d, a) for d, a in sekiller if (SEKILLER / d).exists()]
-    genis = [(d, a) for d, a in var if Image.open(SEKILLER / d).size[0] > 2.5 * Image.open(SEKILLER / d).size[1]]
+    var = [(d, a, b) for d, a, b in sekiller if (SEKILLER / d).exists()]
+    genis = []
+    for d, a, b in var:
+        with Image.open(SEKILLER / d) as img:
+            if img.size[0] > 2.5 * img.size[1]:
+                genis.append((d, a, b))
     dar = [x for x in var if x not in genis]
-    for d, a in genis:                      # yatay geniş grafikler tam genişlikte
-        st.image(str(SEKILLER / d), caption=a, width="stretch")
+    for d, a, b in genis:                      # yatay geniş grafikler tam genişlikte
+        with st.container(border=True):
+            st.markdown(f"**{a}**")
+            st.image(str(SEKILLER / d), width="stretch")
+            st.caption(b)
     for i in range(0, len(dar), 2):         # diğerleri ikişerli
         cols = st.columns(2, gap="large")
-        for col, (d, a) in zip(cols, dar[i:i + 2]):
-            col.image(str(SEKILLER / d), caption=a, width="stretch")
+        for col, (d, a, b) in zip(cols, dar[i:i + 2]):
+            with col:
+                with st.container(border=True):
+                    st.markdown(f"**{a}**")
+                    st.image(str(SEKILLER / d), width="stretch")
+                    st.caption(b)
+    st.markdown('<div class="bolum-baslik">Özet tablolar</div>', unsafe_allow_html=True)
     tablolar = [("Birleşik karşılaştırma", "hafta11_ozet_karsilastirma.csv", {
                     "model": "Model", "tip": "Yaklaşım", "sms_f1": "SMS F1", "sms_roc_auc": "SMS ROC-AUC",
                     "gorulmeyen_recall_kaybi": "Görülmeyen tür recall kaybı", "enron_f1": "Enron F1", "enron_auc": "Enron ROC-AUC",
@@ -615,10 +745,10 @@ def sonuclar_sekmesi():
                 ("Türkçe sonuçlar", "turkce_sonuclar.csv", {
                     "model": "Model", "tip": "Yaklaşım", "precision": "Precision", "recall": "Recall", "f1": "F1",
                     "roc_auc": "ROC-AUC", "f1_sablon_bolme": "F1 (şablon bölme)"})]
-    for baslik, dosya, kolonlar in tablolar:
+    for idx, (baslik, dosya, kolonlar) in enumerate(tablolar):
         yol = SONUCLAR / dosya
         if yol.exists():
-            with st.expander(baslik):
+            with st.expander(baslik, expanded=(idx == 0)):
                 df = pd.read_csv(yol)
                 df = df[[c for c in kolonlar if c in df.columns]].rename(columns=kolonlar)
                 st.dataframe(df.round(3), width="stretch", hide_index=True)
@@ -629,10 +759,18 @@ def main():
     st.set_page_config(page_title="Spam Tespiti – Canlı Demo", layout="wide")
     st.markdown(CSS, unsafe_allow_html=True)
     turkce_hazirla()
+    tr_adlar = mevcut_transformer_adlari()
+    tr_cip = (" · ".join(tr_adlar), "#C08BF5") if tr_adlar else ("Transformer yok (yalnızca geleneksel)", "#9AA0B8")
+    hero_alt = (
+        "Geleneksel makine öğrenmesi (TF-IDF) ve Transformer (BERT) modelleriyle SMS ve e-posta spam tespiti. "
+        "Mesaj yazın, nedenini görün ya da telefona canlı mesaj akışı başlatın."
+        if tr_adlar else
+        "Geleneksel makine öğrenmesi (TF-IDF) modelleriyle SMS ve e-posta spam tespiti. "
+        "Mesaj yazın, nedenini görün ya da telefona canlı mesaj akışı başlatın."
+    )
     st.markdown(hero("İstenmeyen Mesaj Tespiti",
-                     "Geleneksel makine öğrenmesi (TF-IDF) ve Transformer (BERT) modelleriyle SMS ve e-posta spam tespiti. "
-                     "Mesaj yazın, nedenini görün ya da telefona canlı mesaj akışı başlatın.",
-                     [("4 geleneksel model", "#8B8BF5"), ("DistilBERT · BERT · Türkçe BERT", "#C08BF5"),
+                     hero_alt,
+                     [("4 geleneksel model", "#8B8BF5"), tr_cip,
                       ("İngilizce + Türkçe", "#5FD3A0"), ("Eğitimde görülmemiş test mesajları", "#F5C26B")]),
                 unsafe_allow_html=True)
     s1, s2, s3 = st.tabs(["Mesaj Analizi", "Canlı Telefon Simülasyonu", "Deneysel Sonuçlar"])
@@ -642,6 +780,8 @@ def main():
         simulasyon_sekmesi()
     with s3:
         sonuclar_sekmesi()
+    aktif_metin = "4 geleneksel model" + (f" · {' · '.join(tr_adlar)}" if tr_adlar else "")
+    st.markdown(altbilgi(aktif_metin), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
